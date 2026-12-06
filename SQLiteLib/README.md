@@ -34,5 +34,9 @@ public class Program
 
 ## Release Notes
 
+### 1.1.0
+- The target framework is now net10.0, updated from net9.0.
+- Using Microsoft.Data.Sqlite 11.0.0
+
 ### 1.0.0
 - Initial Release
