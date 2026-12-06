@@ -27,22 +27,18 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Load versions from setRelease.bat
+      - name: Load versions from Directory.Build.props
         shell: pwsh
         run: |
-          $vars = @{}
-          foreach ($line in Get-Content -Path "setRelease.bat") {
-            if ($line -match '^\s*SET\s+([A-Z_]+)=(.+?)\s*$') {
-              $vars[$matches[1]] = $matches[2].Trim()
+          [xml]$props = Get-Content -Path "Directory.Build.props"
+          $group = $props.Project.PropertyGroup
+          $vars = @("SYS_LIB_VER","LOG_LIB_VER","HTTP_LIB_VER","SEC_LIB_VER","SQLITE_LIB_VER","APP_LIB_VER")
+          foreach ($name in $vars) {
+            $value = $group.$name
+            if ([string]::IsNullOrWhiteSpace($value)) {
+              throw "Missing version property '$name' in Directory.Build.props."
             }
-          }
-
-          if ($vars.Count -eq 0) {
-            throw "Could not read release version variables from setRelease.bat."
-          }
-
-          foreach ($name in $vars.Keys) {
-            "$name=$($vars[$name])" >> $env:GITHUB_ENV
+            "$name=$value" >> $env:GITHUB_ENV
           }
 
       - name: Resolve package target from tag
@@ -69,11 +65,11 @@ jobs:
 
           $expected = (Get-Item -Path "env:$($target.versionVar)").Value
           if ([string]::IsNullOrWhiteSpace($expected)) {
-            throw "Missing version variable '$($target.versionVar)' in setRelease.bat."
+            throw "Missing version variable '$($target.versionVar)' from Directory.Build.props."
           }
 
           if ($version -ne $expected) {
-            throw "Tag version '$version' does not match $($target.versionVar)='$expected' from setRelease.bat."
+            throw "Tag version '$version' does not match $($target.versionVar)='$expected' from Directory.Build.props."
           }
 
           "TARGET_PROJECT=$($target.project)" >> $env:GITHUB_ENV

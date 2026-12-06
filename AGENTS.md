@@ -60,8 +60,8 @@ dotnet build -c Release
 ```
 
 ### Build Process Notes
-1. `setRelease.bat` manages version variables for all libraries
-2. Individual `b*.bat` scripts call `setRelease.bat` then invoke `dotnet build`
+1. `Directory.Build.props` manages version variables for all libraries
+2. Individual `b*.bat` scripts invoke `dotnet build`
 3. Projects automatically generate NuGet packages on build (`GeneratePackageOnBuild=true`)
 
 ## Running Tests
@@ -137,14 +137,16 @@ public static bool IsFileLocked(string file) { ... }
 ## Dependencies and Versioning
 
 ### Version Management
-All library versions are managed in `setRelease.bat`:
-```batch
-SET SYS_LIB_VER=1.0.13
-SET LOG_LIB_VER=1.0.5
-SET HTTP_LIB_VER=1.0.5
-SET APP_LIB_VER=1.0.24
-SET SEC_LIB_VER=1.0.3
-SET SQLITE_LIB_VER=1.0.1
+All library versions are managed in `Directory.Build.props`:
+```xml
+<PropertyGroup>
+  <SYS_LIB_VER>1.0.15</SYS_LIB_VER>
+  <LOG_LIB_VER>1.0.6</LOG_LIB_VER>
+  <HTTP_LIB_VER>1.0.6</HTTP_LIB_VER>
+  <APP_LIB_VER>1.0.25</APP_LIB_VER>
+  <SEC_LIB_VER>1.0.2</SEC_LIB_VER>
+  <SQLITE_LIB_VER>1.0.4</SQLITE_LIB_VER>
+</PropertyGroup>
 ```
 
 ### Conditional Dependencies
@@ -216,7 +218,7 @@ Key properties to maintain:
 2. **Opinionated Defaults:** Libraries favor simplicity with sensible defaults
 3. **Minimal External Dependencies:** SysLib and SQLiteLib have zero external dependencies
 4. **Automatic Packaging:** NuGet packages generated on every build
-5. **Version Centralization:** All versions managed in `setRelease.bat`
+5. **Version Centralization:** All versions managed in `Directory.Build.props`
 6. **Conditional Project References:** Supports both development and published package modes
 7. **Semantic Versioning:** All libraries follow major.minor.patch versioning
 
@@ -232,7 +234,7 @@ Key properties to maintain:
 2. Follow existing code style and patterns
 3. Add or update XML documentation comments for public APIs
 4. Update README.md if adding new features or breaking changes
-5. Update version in `setRelease.bat` if needed
+5. Update version in `Directory.Build.props` if needed
 
 ### After Making Changes
 1. Run tests: `dotnet test {LibName}.Tests/{LibName}.Tests.csproj`
@@ -254,13 +256,13 @@ Key properties to maintain:
 3. Add README.md with library documentation
 4. Create test project: `{LibName}.Tests`
 5. Add build script: `b{LibName}.bat`
-6. Update `setRelease.bat` with version variable
+6. Update `Directory.Build.props` with version variable
 7. Add entry to main README.md
 
 ## Common Tasks
 
 ### Update Library Version
-1. Edit `setRelease.bat` to update version variable
+1. Edit `Directory.Build.props` to update version variable
 2. Update release notes in library's README.md
 3. Rebuild: `b{LibName}.bat` or `dotnet build`
 
@@ -285,7 +287,7 @@ Key properties to maintain:
 ## Troubleshooting
 
 ### Build Failures
-- Ensure `setRelease.bat` has been executed
+- Ensure `Directory.Build.props` contains expected versions
 - Check for missing dependencies
 - Verify .NET 10.0 SDK is installed
 - Clean and rebuild: `clean.bat` then `dotnet build`

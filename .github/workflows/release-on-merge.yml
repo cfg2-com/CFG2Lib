@@ -1,0 +1,140 @@
+name: Release Changed Libraries
+
+on:
+  pull_request_target:
+    types:
+      - closed
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout merged commit
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.RELEASE_BOT_TOKEN }}
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+
+      - name: Validate release bot token
+        run: |
+          if [ -z "${{ secrets.RELEASE_BOT_TOKEN }}" ]; then
+            echo "Missing RELEASE_BOT_TOKEN secret."
+            exit 1
+          fi
+
+      - name: Setup Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Determine changed libraries and bump versions
+        id: releases
+        shell: pwsh
+        env:
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          [xml]$props = Get-Content "Directory.Build.props"
+          $group = $props.Project.PropertyGroup
+
+          $base = '${{ github.event.pull_request.base.sha }}'
+          $head = '${{ github.event.pull_request.merge_commit_sha }}'
+          $changedFiles = git diff --name-only $base $head
+
+          $libraries = @{
+            "SysLib" = @{ var = "SYS_LIB_VER"; package = "CFG2.SysLib" }
+            "LogLib" = @{ var = "LOG_LIB_VER"; package = "CFG2.LogLib" }
+            "HttpLib" = @{ var = "HTTP_LIB_VER"; package = "CFG2.HttpLib" }
+            "SecLib" = @{ var = "SEC_LIB_VER"; package = "CFG2.SecLib" }
+            "SQLiteLib" = @{ var = "SQLITE_LIB_VER"; package = "CFG2.SQLiteLib" }
+            "AppLib" = @{ var = "APP_LIB_VER"; package = "CFG2.AppLib" }
+          }
+
+          $changedLibraries = @()
+          foreach ($item in $libraries.GetEnumerator()) {
+            $folder = $item.Key
+            if ($changedFiles | Where-Object { $_ -match "^$([regex]::Escape($folder))/"} ) {
+              $changedLibraries += $folder
+            }
+          }
+
+          if ($changedLibraries.Count -eq 0) {
+            "releases=" >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+
+          $bump = "patch"
+          if ($env:PR_LABELS -match '(?i)(^|,)release-major(,|$)') {
+            $bump = "major"
+          } elseif ($env:PR_LABELS -match '(?i)(^|,)release-minor(,|$)') {
+            $bump = "minor"
+          }
+
+          $order = @("SysLib", "LogLib", "HttpLib", "SecLib", "SQLiteLib", "AppLib")
+          $releases = @()
+          $updates = @()
+
+          foreach ($library in $order) {
+            if ($library -notin $changedLibraries) {
+              continue
+            }
+
+            $target = $libraries[$library]
+            $old = $group.($target.var)
+            if ($old -notmatch '^(\d+)\.(\d+)\.(\d+)$') {
+              throw "Invalid $($target.var) version '$old'."
+            }
+
+            $major = [int]$Matches[1]
+            $minor = [int]$Matches[2]
+            $patch = [int]$Matches[3]
+
+            switch ($bump) {
+              "major" { $major++; $minor = 0; $patch = 0 }
+              "minor" { $minor++; $patch = 0 }
+              "patch" { $patch++ }
+            }
+
+            $new = "$major.$minor.$patch"
+            $group.($target.var) = $new
+            $releases += "$($target.package)|$new|$library"
+            $updates += "$($target.package): $old -> $new"
+          }
+
+          $props.Save("Directory.Build.props")
+
+          "releases=$($releases -join ';')" >> $env:GITHUB_OUTPUT
+          "bump=$bump" >> $env:GITHUB_OUTPUT
+          foreach ($release in $releases) {
+            $parts = $release.Split("|")
+            $libraryName = $parts[2]
+            "$libraryName=$($parts[1])" >> $env:GITHUB_OUTPUT
+          }
+          $updates | ForEach-Object { Write-Host "  $_" }
+
+      - name: Commit bumped versions
+        if: steps.releases.outputs.releases != ''
+        run: |
+          git add Directory.Build.props
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: bump released package versions [skip ci]"
+          git push origin HEAD:main
+
+      - name: Create release tags
+        if: steps.releases.outputs.releases != ''
+        env:
+          RELEASES: ${{ steps.releases.outputs.releases }}
+        run: |
+          IFS=';' read -ra items <<< "$RELEASES"
+          for item in "${items[@]}"; do
+            IFS='|' read -r package version library <<< "$item"
+            name=$(echo "$library" | tr '[:upper:]' '[:lower:]')
+            tag="${name}-v${version}"
+            git tag -a "$tag" -m "Release $package $version"
+            git push origin "refs/tags/$tag"
+          done

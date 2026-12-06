@@ -7,7 +7,30 @@ The libraries are designed to be used in a modular fashion, allowing you to pick
 
 This repo is configured for NuGet trusted publishing via GitHub Actions using OIDC.
 
-See trusted publishing policy on NuGet.org and Action Variables in GitHub repo
+## Automatic releases
+
+When a pull request is merged into `main`, the release workflow:
+
+1. Checks whether files in `SysLib`, `LogLib`, `HttpLib`, `SecLib`, `SQLiteLib`, or `AppLib` changed.
+2. Bumps only the changed library's version using the existing value in `Directory.Build.props`.
+3. Defaults to a patch bump, such as `1.0.15` to `1.0.16`.
+4. Uses `release-minor` for a minor bump or `release-major` for a major bump.
+5. Commits the updated `Directory.Build.props` to `main`.
+6. Creates the matching library tag before publishing.
+7. Triggers tag-based publishing through the trusted publishing workflow.
+
+Library versions are defined in [Directory.Build.props](C:/Users/mark/Dev/CFG2Lib/Directory.Build.props).
+
+Before merging, add one of these labels to the PR:
+
+- `release-minor` for a backward-compatible feature bump.
+- `release-major` for a breaking-change bump.
+- No release label for the default patch bump.
+
+Required repository configuration:
+
+- Actions variable: `NUGET_USER` (your NuGet profile username)
+- Actions secret: `RELEASE_BOT_TOKEN` (fine-grained PAT with repository `Contents: Read and write`)
 
 ### Publishing a package
 
@@ -20,9 +43,9 @@ Publishing is tag-driven (per library). The workflow listens for these tags:
 - `sqlitelib-v<major.minor.patch>`
 - `applib-v<major.minor.patch>`
 
-The tag version must match the corresponding version variable in `setRelease.bat`.
+The tag version must match the corresponding version variable in `Directory.Build.props`.
 
-Use the helper script to create tags from `setRelease.bat`:
+Use the helper script to create tags from `Directory.Build.props`:
 
 ```bat
 tagRelease.bat syslib

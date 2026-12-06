@@ -8,7 +8,7 @@ set PUSH=%~2
 set TAG=
 set VERSION_VAR=
 
-call setRelease.bat
+for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "$xml=[xml](Get-Content 'Directory.Build.props');$pg=$xml.Project.PropertyGroup;'set SYS_LIB_VER=' + $pg.SYS_LIB_VER;'set LOG_LIB_VER=' + $pg.LOG_LIB_VER;'set HTTP_LIB_VER=' + $pg.HTTP_LIB_VER;'set SEC_LIB_VER=' + $pg.SEC_LIB_VER;'set SQLITE_LIB_VER=' + $pg.SQLITE_LIB_VER;'set APP_LIB_VER=' + $pg.APP_LIB_VER;"`) do %%I
 
 if /I "%LIB%"=="syslib" (
   set TAG=syslib-v%SYS_LIB_VER%
