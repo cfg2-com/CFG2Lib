@@ -4,21 +4,24 @@ on:
   pull_request_target:
     types:
       - closed
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
 
 jobs:
   release:
-    if: github.event.pull_request.merged == true
+    if: (github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip ci]')) || (github.event_name == 'pull_request_target' && github.event.pull_request.merged == true)
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout merged commit
+      - name: Checkout release commit
         uses: actions/checkout@v4
         with:
           token: ${{ secrets.RELEASE_BOT_TOKEN }}
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          ref: ${{ github.event_name == 'push' && github.sha || github.event.pull_request.merge_commit_sha }}
           fetch-depth: 0
 
       - name: Validate release bot token
@@ -37,14 +40,21 @@ jobs:
         id: releases
         shell: pwsh
         env:
-          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          PR_LABELS: ${{ github.event_name == 'pull_request_target' && join(github.event.pull_request.labels.*.name, ',') || '' }}
+          HEAD_MESSAGE: ${{ github.event_name == 'push' && github.event.head_commit.message || '' }}
+          BASE_SHA: ${{ github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event_name == 'push' && github.sha || github.event.pull_request.merge_commit_sha }}
         run: |
           [xml]$props = Get-Content "Directory.Build.props"
           $group = $props.Project.PropertyGroup
 
-          $base = '${{ github.event.pull_request.base.sha }}'
-          $head = '${{ github.event.pull_request.merge_commit_sha }}'
-          $changedFiles = git diff --name-only $base $head
+          $base = $env:BASE_SHA
+          $head = $env:HEAD_SHA
+          if ($base -match '^0+$') {
+            $changedFiles = git diff-tree --no-commit-id --name-only -r $head
+          } else {
+            $changedFiles = git diff --name-only $base $head
+          }
 
           $libraries = @{
             "SysLib" = @{ var = "SYS_LIB_VER"; package = "CFG2.SysLib" }
@@ -69,9 +79,9 @@ jobs:
           }
 
           $bump = "patch"
-          if ($env:PR_LABELS -match '(?i)(^|,)release-major(,|$)') {
+          if ($env:PR_LABELS -match '(?i)(^|,)release-major(,|$)' -or $env:HEAD_MESSAGE -match '(?i)\[release-major\]') {
             $bump = "major"
-          } elseif ($env:PR_LABELS -match '(?i)(^|,)release-minor(,|$)') {
+          } elseif ($env:PR_LABELS -match '(?i)(^|,)release-minor(,|$)' -or $env:HEAD_MESSAGE -match '(?i)\[release-minor\]') {
             $bump = "minor"
           }
 

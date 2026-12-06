@@ -9,7 +9,7 @@ This repo is configured for NuGet trusted publishing via GitHub Actions using OI
 
 ## Automatic releases
 
-When a pull request is merged into `main`, the release workflow:
+When a pull request is merged into `main` (or when code is pushed directly to `main`), the release workflow:
 
 1. Checks whether files in `SysLib`, `LogLib`, `HttpLib`, `SecLib`, `SQLiteLib`, or `AppLib` changed.
 2. Bumps only the changed library's version using the existing value in `Directory.Build.props`.
@@ -26,6 +26,11 @@ Before merging, add one of these labels to the PR:
 - `release-minor` for a backward-compatible feature bump.
 - `release-major` for a breaking-change bump.
 - No release label for the default patch bump.
+
+For direct pushes to `main`, use commit message markers for non-patch bumps:
+
+- `[release-minor]`
+- `[release-major]`
 
 Required repository configuration:
 
