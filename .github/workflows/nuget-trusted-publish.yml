@@ -1,0 +1,102 @@
+name: NuGet Trusted Publish
+
+on:
+  push:
+    tags:
+      - "syslib-v*"
+      - "loglib-v*"
+      - "httplib-v*"
+      - "seclib-v*"
+      - "sqlitelib-v*"
+      - "applib-v*"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Load versions from setRelease.bat
+        shell: pwsh
+        run: |
+          $vars = @{}
+          foreach ($line in Get-Content -Path "setRelease.bat") {
+            if ($line -match '^\s*SET\s+([A-Z_]+)=(.+?)\s*$') {
+              $vars[$matches[1]] = $matches[2].Trim()
+            }
+          }
+
+          if ($vars.Count -eq 0) {
+            throw "Could not read release version variables from setRelease.bat."
+          }
+
+          foreach ($name in $vars.Keys) {
+            "$name=$($vars[$name])" >> $env:GITHUB_ENV
+          }
+
+      - name: Resolve package target from tag
+        shell: pwsh
+        run: |
+          $tag = '${{ github.ref_name }}'.ToLowerInvariant()
+
+          $map = @{
+            "syslib"    = @{ project = "SysLib/SysLib.csproj";       packageId = "CFG2.SysLib";    versionVar = "SYS_LIB_VER" }
+            "loglib"    = @{ project = "LogLib/LogLib.csproj";       packageId = "CFG2.LogLib";    versionVar = "LOG_LIB_VER" }
+            "httplib"   = @{ project = "HttpLib/HttpLib.csproj";     packageId = "CFG2.HttpLib";   versionVar = "HTTP_LIB_VER" }
+            "seclib"    = @{ project = "SecLib/SecLib.csproj";       packageId = "CFG2.SecLib";    versionVar = "SEC_LIB_VER" }
+            "sqlitelib" = @{ project = "SQLiteLib/SQLiteLib.csproj"; packageId = "CFG2.SQLiteLib"; versionVar = "SQLITE_LIB_VER" }
+            "applib"    = @{ project = "AppLib/AppLib.csproj";       packageId = "CFG2.AppLib";    versionVar = "APP_LIB_VER" }
+          }
+
+          if ($tag -notmatch '^(?<lib>syslib|loglib|httplib|seclib|sqlitelib|applib)-v(?<version>\d+\.\d+\.\d+)$') {
+            throw "Unsupported tag format '$tag'. Expected '<library>-v<major.minor.patch>'."
+          }
+
+          $lib = $matches["lib"]
+          $version = $matches["version"]
+          $target = $map[$lib]
+
+          $expected = (Get-Item -Path "env:$($target.versionVar)").Value
+          if ([string]::IsNullOrWhiteSpace($expected)) {
+            throw "Missing version variable '$($target.versionVar)' in setRelease.bat."
+          }
+
+          if ($version -ne $expected) {
+            throw "Tag version '$version' does not match $($target.versionVar)='$expected' from setRelease.bat."
+          }
+
+          "TARGET_PROJECT=$($target.project)" >> $env:GITHUB_ENV
+          "TARGET_PACKAGE_ID=$($target.packageId)" >> $env:GITHUB_ENV
+          "TARGET_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Restore
+        run: dotnet restore ${{ env.TARGET_PROJECT }} -p:UseProjectReferences=false
+
+      - name: Build
+        run: dotnet build ${{ env.TARGET_PROJECT }} --configuration Release --no-restore -p:UseProjectReferences=false -p:ContinuousIntegrationBuild=true -p:PublishRepositoryUrl=true
+
+      - name: Pack
+        run: dotnet pack ${{ env.TARGET_PROJECT }} --configuration Release --no-build -p:UseProjectReferences=false -p:PackageVersion=${{ env.TARGET_VERSION }} -p:ContinuousIntegrationBuild=true -p:PublishRepositoryUrl=true -p:IncludeSymbols=true -p:SymbolPackageFormat=snupkg -o ./artifacts
+
+      - name: NuGet login (OIDC)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Push package
+        run: dotnet nuget push ./artifacts/${{ env.TARGET_PACKAGE_ID }}.${{ env.TARGET_VERSION }}.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json
+
+      - name: Push symbols
+        run: dotnet nuget push ./artifacts/${{ env.TARGET_PACKAGE_ID }}.${{ env.TARGET_VERSION }}.snupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json
