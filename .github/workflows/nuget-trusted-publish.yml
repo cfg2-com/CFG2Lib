@@ -80,10 +80,63 @@ jobs:
         run: dotnet restore ${{ env.TARGET_PROJECT }} -p:UseProjectReferences=false
 
       - name: Build
-        run: dotnet build ${{ env.TARGET_PROJECT }} --configuration Release --no-restore -p:UseProjectReferences=false -p:ContinuousIntegrationBuild=true -p:PublishRepositoryUrl=true
+        run: dotnet build ${{ env.TARGET_PROJECT }} --configuration Release --no-restore -p:UseProjectReferences=false -p:GeneratePackageOnBuild=false -p:ContinuousIntegrationBuild=true -p:PublishRepositoryUrl=true
 
       - name: Pack
-        run: dotnet pack ${{ env.TARGET_PROJECT }} --configuration Release --no-build -p:UseProjectReferences=false -p:PackageVersion=${{ env.TARGET_VERSION }} -p:ContinuousIntegrationBuild=true -p:PublishRepositoryUrl=true -p:IncludeSymbols=true -p:SymbolPackageFormat=snupkg -o ./artifacts
+        run: dotnet pack ${{ env.TARGET_PROJECT }} --configuration Release --no-build -p:UseProjectReferences=false -p:GeneratePackageOnBuild=false -p:PackageVersion=${{ env.TARGET_VERSION }} -p:ContinuousIntegrationBuild=true -p:PublishRepositoryUrl=true -p:IncludeSymbols=true -p:SymbolPackageFormat=snupkg -o ./artifacts
+
+      - name: Validate symbols match package assemblies
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+          $nupkgPath = "./artifacts/${{ env.TARGET_PACKAGE_ID }}.${{ env.TARGET_VERSION }}.nupkg"
+          $snupkgPath = "./artifacts/${{ env.TARGET_PACKAGE_ID }}.${{ env.TARGET_VERSION }}.snupkg"
+
+          if (-not (Test-Path $nupkgPath)) {
+            throw "Package not found: $nupkgPath"
+          }
+          if (-not (Test-Path $snupkgPath)) {
+            throw "Symbols package not found: $snupkgPath"
+          }
+
+          $nupkg = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $nupkgPath))
+          $snupkg = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $snupkgPath))
+
+          try {
+            $dllNames = @(
+              $nupkg.Entries |
+              Where-Object { $_.FullName -like 'lib/*/*.dll' } |
+              ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_.Name).ToLowerInvariant() }
+            ) | Select-Object -Unique
+
+            if ($dllNames.Count -eq 0) {
+              throw "No library DLLs found in package."
+            }
+
+            $missingMatches = @()
+            $pdbEntries = @(
+              $snupkg.Entries |
+              Where-Object { $_.FullName -like 'lib/*/*.pdb' }
+            )
+
+            foreach ($entry in $pdbEntries) {
+              $pdbName = [IO.Path]::GetFileNameWithoutExtension($entry.Name).ToLowerInvariant()
+              if ($pdbName -notin $dllNames) {
+                $missingMatches += $entry.FullName
+              }
+            }
+
+            if ($missingMatches.Count -gt 0) {
+              throw "Symbols package contains PDB(s) without matching DLL(s) in package: $($missingMatches -join ', ')"
+            }
+
+            Write-Host "Symbol/package validation passed."
+          }
+          finally {
+            $nupkg.Dispose()
+            $snupkg.Dispose()
+          }
 
       - name: NuGet login (OIDC)
         id: login
