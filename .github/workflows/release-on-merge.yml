@@ -62,7 +62,7 @@ jobs:
 
           $baseProps = @{}
           if ($base -notmatch '^0+$') {
-            $basePropsRaw = git show "$base:Directory.Build.props" 2>$null
+            $basePropsRaw = git show "${base}:Directory.Build.props" 2>$null
             if ($LASTEXITCODE -eq 0 -and $basePropsRaw) {
               [xml]$baseXml = $basePropsRaw
               $baseGroup = $baseXml.Project.PropertyGroup
