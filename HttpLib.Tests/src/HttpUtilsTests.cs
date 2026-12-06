@@ -2,6 +2,7 @@ using System.Net;
 using Xunit;
 using System.Collections.Generic;
 using System.Net.Http.Headers;
+using System.Text.Json;
 
 namespace CFG2.Utils.HttpLib.Tests
 {
@@ -66,7 +67,12 @@ namespace CFG2.Utils.HttpLib.Tests
             Assert.True(response.Success);
             Assert.Equal(HttpStatusCode.OK, response.HttpStatusCode);
             Assert.NotNull(response.Content);
-            Assert.Contains("\"json\": {\n    \"name\": \"Gemini\", \n    \"role\": \"Code Assistant\"\n  }", response.Content.Replace("\r", ""));
+
+            using var document = JsonDocument.Parse(response.Content);
+            var json = document.RootElement.GetProperty("json");
+
+            Assert.Equal("Gemini", json.GetProperty("name").GetString());
+            Assert.Equal("Code Assistant", json.GetProperty("role").GetString());
         }
 
         [Fact]
