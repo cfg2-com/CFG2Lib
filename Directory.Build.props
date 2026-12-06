@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <SYS_LIB_VER>1.1.1</SYS_LIB_VER>
-    <LOG_LIB_VER>1.0.6</LOG_LIB_VER>
+    <LOG_LIB_VER>1.1.0</LOG_LIB_VER>
     <HTTP_LIB_VER>1.0.6</HTTP_LIB_VER>
     <SEC_LIB_VER>1.0.2</SEC_LIB_VER>
     <SQLITE_LIB_VER>1.0.4</SQLITE_LIB_VER>
