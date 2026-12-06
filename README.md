@@ -15,9 +15,10 @@ When a pull request is merged into `main` (or when code is pushed directly to `m
 2. Bumps only the changed library's version using the existing value in `Directory.Build.props`.
 3. Defaults to a patch bump, such as `1.0.15` to `1.0.16`.
 4. Uses `release-minor` for a minor bump or `release-major` for a major bump.
-5. Commits the updated `Directory.Build.props` to `main`.
-6. Creates the matching library tag before publishing.
-7. Triggers tag-based publishing through the trusted publishing workflow.
+5. If you manually edit a library version in `Directory.Build.props`, that exact version is used (no extra auto-bump).
+6. Commits the updated `Directory.Build.props` to `main`.
+7. Creates the matching library tag before publishing.
+8. Triggers tag-based publishing through the trusted publishing workflow.
 
 Library versions are defined in [Directory.Build.props](C:/Users/mark/Dev/CFG2Lib/Directory.Build.props).
 
@@ -31,6 +32,8 @@ For direct pushes to `main`, use commit message markers for non-patch bumps:
 
 - `[release-minor]`
 - `[release-major]`
+
+The release workflow uses an internal `[skip-release]` commit marker when it writes back `Directory.Build.props`.
 
 Required repository configuration:
 
