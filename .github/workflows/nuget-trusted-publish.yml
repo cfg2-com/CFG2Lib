@@ -96,7 +96,7 @@ jobs:
           user: ${{ vars.NUGET_USER }}
 
       - name: Push package
-        run: dotnet nuget push ./artifacts/${{ env.TARGET_PACKAGE_ID }}.${{ env.TARGET_VERSION }}.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json
+        run: dotnet nuget push ./artifacts/${{ env.TARGET_PACKAGE_ID }}.${{ env.TARGET_VERSION }}.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
 
       - name: Push symbols
-        run: dotnet nuget push ./artifacts/${{ env.TARGET_PACKAGE_ID }}.${{ env.TARGET_VERSION }}.snupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json
+        run: dotnet nuget push ./artifacts/${{ env.TARGET_PACKAGE_ID }}.${{ env.TARGET_VERSION }}.snupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
