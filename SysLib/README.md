@@ -6,8 +6,8 @@ Nothing in here is rocket science, but if it saves you from writing any boiler p
 
 ## Release Notes
 
-### 1.1.0
-- Minor version bump for current SysLib release.
+### 1.1.1
+- TargetFramework net10.0 instead of net9.0.
 
 ### 1.0.13
 - Added ICal domain object for creating iCal files/feeds
