@@ -3,7 +3,7 @@
 REM *** Update README.md with changes before release ***
 
 REM No Internal Dependencies
-SET SYS_LIB_VER=1.0.14
+SET SYS_LIB_VER=1.0.15
 SET LOG_LIB_VER=1.0.6
 
 REM LogLib Internal Dependencies
