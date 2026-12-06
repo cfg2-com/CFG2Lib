@@ -6,7 +6,7 @@ This document provides guidance for AI agents and developers working with the CF
 
 **CFG2Lib** is a modular collection of .NET class libraries (DLLs) designed for reusable components in .NET applications. Each library can be used independently or together.
 
-- **Language:** C# / .NET 9.0
+- **Language:** C# / .NET 10.0
 - **License:** MIT
 - **Repository:** https://github.com/cfg2-com/CFG2Lib
 - **Build System:** MSBuild, dotnet CLI
@@ -93,7 +93,7 @@ dotnet test /p:CollectCoverage=true
 ### C# Language Features
 - **ImplicitUsings:** Enabled
 - **Nullable:** Enabled
-- **Target Framework:** .NET 9.0
+- **Target Framework:** .NET 10.0
 
 ### Namespace Convention
 ```csharp
@@ -200,7 +200,7 @@ Each library has its own README.md in the library root directory containing:
 ### .csproj Properties
 Key properties to maintain:
 ```xml
-<TargetFramework>net9.0</TargetFramework>
+<TargetFramework>net10.0</TargetFramework>
 <ImplicitUsings>enable</ImplicitUsings>
 <Nullable>enable</Nullable>
 <AssemblyName>CFG2.{LibName}</AssemblyName>
@@ -287,7 +287,7 @@ Key properties to maintain:
 ### Build Failures
 - Ensure `setRelease.bat` has been executed
 - Check for missing dependencies
-- Verify .NET 9.0 SDK is installed
+- Verify .NET 10.0 SDK is installed
 - Clean and rebuild: `clean.bat` then `dotnet build`
 
 ### Test Failures
