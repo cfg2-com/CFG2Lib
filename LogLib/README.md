@@ -53,7 +53,7 @@ public class Program
 ## Release Notes
 
 ### 1.1.0
-- TargetFramework net10.0 instead of net9.0.
+- Target framework updated from net9.0 to net10.0.
 
 ### 1.0.5
 - Refactored to allow printing timestamp and level for Trace messages (now the default)
