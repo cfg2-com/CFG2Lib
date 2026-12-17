@@ -1,4 +1,4 @@
-## CFG2.Utils.LogLib
+# CFG2.Utils.LogLib
 
 An opinionated logger. Those opinions include, but are not limited to:
 
@@ -6,18 +6,39 @@ An opinionated logger. Those opinions include, but are not limited to:
 - A logger should be *simple* to use (see example)
 - A logger should default as much as possible (see opinions above)
 
-### Usage Examples
+Note: It is highly recommended to include an AssemblyTitle and AssemblyName in your project file (ex: MyApp.csproj)
+
+```
+  <PropertyGroup>
+    <!-- Other properties -->
+    <AssemblyTitle>MyApp</AssemblyTitle>
+    <AssemblyName>MyApp</AssemblyName>
+    <!-- Other properties -->
+  </PropertyGroup>
+```
+
+## Usage Examples
 
 *Recommended* Usage (With AppLib)
 ```
 using CFG2.Utils.AppLib;
 
-public class Program
+public class MyApp
 {
+    public static App app = new();
+
     static void Main(string[] args)
     {
-        App = new App();
-        App.Log("Hello");
+        app.Log("Hello");
+        MyUtil.Something();
+    }
+}
+
+public class MyUtil
+{
+    public static void Something()
+    {
+        MyApp.app.Log("Hello");
     }
 }
 ```

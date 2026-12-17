@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Globalization;
+using System.Reflection;
 using System.Text;
 
 namespace CFG2.Utils.LogLib;
@@ -34,7 +35,7 @@ public sealed class Logger {
     /// </summary>
     /// <param name="appDir">Base directory of the application. Logs will be created within a "Logs" directory under this path. If the path does not exist an Exception will be thrown.</param>
     /// <param name="retentionDays">Number of days to retain log entries. Entries older than this will be removed when the Logger is instantiated. Default is 30 days.</param>
-    /// <param name="appName">If null is provided this will default to whatever is returned by Process.GetCurrentProcess().ProcessName</param>
+    /// <param name="appName">If null is provided this will default to whatever is returned by Assembly.GetEntryAssembly() or Process.GetCurrentProcess().ProcessName</param>
     /// <param name="filename">If null the Logger will log to {appDir}/Logs/{appName}.log</param>
     /// <returns></returns>
     public static Logger Instance(string appDir, int retentionDays = 30, string? appName = null, string? filename = null)
@@ -45,7 +46,12 @@ public sealed class Logger {
 
         if (appName == null)
         {
-            appName = Process.GetCurrentProcess().ProcessName;
+            var assembly = Assembly.GetEntryAssembly();
+            var title = assembly?
+                .GetCustomAttribute<AssemblyTitleAttribute>()?
+                .Title
+                ?? assembly?.GetName().Name;
+            appName = title ?? Process.GetCurrentProcess().ProcessName;
         }
         if (filename == null)
         {
