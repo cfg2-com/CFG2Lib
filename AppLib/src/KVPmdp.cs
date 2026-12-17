@@ -28,13 +28,13 @@ public class KVPmdp : KVP
         }
 
         _sqliteUtil = App.GetMDP();
-        _sqliteUtil.RegisterField(new FieldDef(table, _keyField, DataType.TEXT));
-        _sqliteUtil.RegisterField(new FieldDef(table, _groupField, DataType.TEXT));
-        _sqliteUtil.RegisterField(new FieldDef(table, "VALUE_X", DataType.TEXT));
-        _sqliteUtil.RegisterField(new FieldDef(table, "DEBUG_X", DataType.TEXT));
-        _sqliteUtil.RegisterField(new FieldDef(table, "CREATED_DT", DataType.EXT_DATETIME));
+        _sqliteUtil.RegisterField(new FieldDef(_table, _keyField, DataType.TEXT));
+        _sqliteUtil.RegisterField(new FieldDef(_table, _groupField, DataType.TEXT));
+        _sqliteUtil.RegisterField(new FieldDef(_table, "VALUE_X", DataType.TEXT));
+        _sqliteUtil.RegisterField(new FieldDef(_table, "DEBUG_X", DataType.TEXT));
+        _sqliteUtil.RegisterField(new FieldDef(_table, "CREATED_DT", DataType.EXT_DATETIME));
 
-        List<Record> records = _sqliteUtil.SelectRecords("SELECT " + _keyField + ", VALUE_X FROM " + table + " WHERE " + _groupField + " = '" + Group + "'");
+        List<Record> records = _sqliteUtil.SelectRecords("SELECT " + _keyField + ", VALUE_X FROM " + _table + " WHERE " + _groupField + " = '" + Group + "'");
         foreach (Record record in records)
         {
             string key = record.FieldVal(_keyField);

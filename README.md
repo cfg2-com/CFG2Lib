@@ -42,7 +42,7 @@ Required repository configuration:
 
 ### Publishing a package
 
-Publishing is tag-driven (per library). The workflow listens for these tags:
+Publishing is tag-driven (per library). The trusted publish workflow listens for these tags:
 
 - `syslib-v<major.minor.patch>`
 - `loglib-v<major.minor.patch>`
@@ -53,14 +53,15 @@ Publishing is tag-driven (per library). The workflow listens for these tags:
 
 The tag version must match the corresponding version variable in `Directory.Build.props`.
 
-Use the helper script to create tags from `Directory.Build.props`:
+In normal use, you do not create tags manually. The merge/push release workflow:
 
-```bat
-tagRelease.bat syslib
-tagRelease.bat syslib push
-```
+1. Detects changed libraries.
+2. Bumps versions in `Directory.Build.props` (or uses manually edited versions).
+3. Commits `Directory.Build.props`.
+4. Creates and pushes matching tags.
+5. Triggers trusted publishing for those tags.
 
-Supported values are: `syslib`, `loglib`, `httplib`, `seclib`, `sqlitelib`, `applib`.
+Manual tag creation is only needed for exceptional maintenance scenarios.
 
 ## AppLib
 

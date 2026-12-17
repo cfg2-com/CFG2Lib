@@ -4,6 +4,7 @@ using System.Diagnostics;
 using CFG2.Utils.SysLib;
 using CFG2.Utils.LogLib;
 using CFG2.Utils.SQLiteLib;
+using System.Reflection;
 
 public class App
 {
@@ -18,7 +19,7 @@ public class App
     /// <summary>
     /// App constructor.
     /// </summary>
-    /// <param name="appName">The name of the application. If null or empty, it will default to Process.GetCurrentProcess().ProcessName.</param>
+    /// <param name="appName">The name of the application. If null or empty, it will default to whatever is returned by Assembly.GetEntryAssembly() or Process.GetCurrentProcess().ProcessName.</param>
     /// <param name="configInSyncDir">If true, the configuration directory will be created in the sync directory; otherwise, it will be created in the system AppData directory. Default is true.</param>
     /// <param name="baseDir">The base directory under which the application configuration directory will be created. If null or empty, it will default to "CFG2".</param>
     /// <param name="retentionDays">Number of days to retain log entries and soft deleted files. Entries older than this will be removed when the App is instantiated. Default is 30 days.</param>
@@ -29,8 +30,13 @@ public class App
         // Make sure we have an AppName
         if (string.IsNullOrEmpty(appName))
         {
-            _appName = Process.GetCurrentProcess().ProcessName;
-            Logger.Trace("Using Process.GetCurrentProcess().ProcessName for appName: " + _appName);
+            var assembly = Assembly.GetEntryAssembly();
+            var title = assembly?
+                .GetCustomAttribute<AssemblyTitleAttribute>()?
+                .Title
+                ?? assembly?.GetName().Name;
+            _appName = title ?? Process.GetCurrentProcess().ProcessName;
+            Logger.Trace("Using Assembly title or Process.GetCurrentProcess().ProcessName for appName: " + _appName);
         }
         else
         {

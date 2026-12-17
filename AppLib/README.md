@@ -19,6 +19,17 @@ Some ways AppLib attempts to be easy to use include:
 - Consider using other CFG2Lib libraries like:
   - [HttpLib](https://www.nuget.org/packages/CFG2.HttpLib/)
 
+Note: It is highly recommended to include an AssemblyTitle and AssemblyName in your project file (ex: MyApp.csproj)
+
+```
+  <PropertyGroup>
+    <!-- Other properties -->
+    <AssemblyTitle>MyApp</AssemblyTitle>
+    <AssemblyName>MyApp</AssemblyName>
+    <!-- Other properties -->
+  </PropertyGroup>
+```
+
 ## Usage Examples
 
 ```
@@ -28,9 +39,10 @@ using CFG2.Utils.AppLib;
 
 public class TestApp
 {
+    public static App app = new();
+    
     static void Main(string[] args)
     {
-        App app = new();
         AppConfig appConfig = new AppConfig(app); // Optional, but extremely useful if you have configuration you want to load/save
         Deduper deduper = new Deduper(app, "MyAppDeduper"); // Optional, but useful if you want to track things you've already processed.
 
@@ -51,11 +63,24 @@ public class TestApp
         app.SoftDeleteFile(app.LogFile);
 
         app.Trace("Goodbye");
+
+        MyUtil.Something();
+    }
+}
+
+public class MyUtil
+{
+    public static void Something()
+    {
+        MyApp.app.Log("Hello");
     }
 }
 ```
 
 ## Release Notes
+
+### 1.1.1
+- Make use of Assembly name/title for appName default (if not specified)
 
 ### 1.1.0
 - The target framework is now net10.0, updated from net9.0.
